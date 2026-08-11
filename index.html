@@ -252,7 +252,7 @@ async function classifyPhoto(dataUrl) {
     if (faceModelReady) {
         try {
             const img = await faceapi.fetchImage(dataUrl);
-            const detections = await faceapi.detectAllFaces(img, new faceapi.TinyFaceDetectorOptions({ scoreThreshold: 0.5 }));
+            const detections = await faceapi.detectAllFaces(img, new faceapi.TinyFaceDetectorOptions({ scoreThreshold: 0.35 }));
             faceCount = detections.length;
         } catch(e) { faceCount = -1; }
     }
