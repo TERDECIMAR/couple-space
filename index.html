@@ -331,10 +331,19 @@ async function uploadPhotos(event) {
 
     for (const file of files) {
         if (!file.type.startsWith('image/')) { processed++; continue; }
-        status.textContent = `正在分析: ${file.name} (${processed+1}/${files.length}) ...`;
+        status.textContent = `正在导入: ${file.name} (${processed+1}/${files.length}) ...`;
 
         const dataUrl = await readFile(file);
-        const category = await classifyPhoto(dataUrl);
+        // Classification with 5-second timeout fallback
+        let category = 'scenery';
+        try {
+            category = await Promise.race([
+                classifyPhoto(dataUrl),
+                new Promise(r => setTimeout(() => r('scenery'), 5000))
+            ]);
+        } catch(e) {
+            category = 'scenery';
+        }
 
         photos.unshift({
             id: Date.now() + Math.random(),
