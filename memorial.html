@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>纪念日</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+    font-family:'Segoe UI','Microsoft YaHei',sans-serif;
+    background:linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height:100vh; color:#fff;
+}
+
+.hearts-bg { position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:0; }
+.heart-float { position:absolute; animation:floatUp 8s infinite; opacity:0.12; }
+@keyframes floatUp {
+    0% { transform:translateY(100vh) rotate(0); opacity:0; }
+    10% { opacity:0.15; } 90% { opacity:0.15; }
+    100% { transform:translateY(-10vh) rotate(360deg); opacity:0; }
+}
+
+.container { position:relative; z-index:1; max-width:900px; margin:0 auto; padding:24px; }
+
+.nav { display:flex; justify-content:space-between; align-items:center; padding:16px 28px; background:rgba(255,255,255,0.05); backdrop-filter:blur(10px); border-radius:20px; margin-bottom:24px; }
+.nav-title { font-size:20px; font-weight:bold; background:linear-gradient(135deg,#ff6b9d,#c44dff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; cursor:pointer; }
+.nav-btn { background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:#fff; padding:8px 20px; border-radius:20px; cursor:pointer; font-size:14px; transition:all 0.3s; text-decoration:none; }
+.nav-btn:hover { background:rgba(255,107,157,0.3); border-color:#ff6b9d; }
+
+.page-title { text-align:center; font-size:30px; margin-bottom:8px; font-weight:bold; }
+.page-subtitle { text-align:center; color:rgba(255,255,255,0.5); margin-bottom:30px; font-size:14px; }
+
+/* Add form */
+.add-card {
+    background:rgba(255,255,255,0.06); border:2px dashed rgba(255,255,255,0.15);
+    border-radius:20px; padding:24px; margin-bottom:24px;
+}
+.add-card h3 { margin-bottom:16px; font-size:16px; }
+.form-row { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; }
+.form-group { display:flex; flex-direction:column; gap:6px; }
+.form-group label { font-size:12px; color:rgba(255,255,255,0.5); }
+.form-group input { padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.2); background:rgba(255,255,255,0.08); color:#fff; font-size:14px; outline:none; min-width:120px; transition:border 0.3s; }
+.form-group input:focus { border-color:#ff6b9d; }
+.form-group input[type="date"] { color-scheme:dark; }
+.add-btn { background:linear-gradient(135deg,#ff6b9d,#c44dff); border:none; color:#fff; padding:10px 24px; border-radius:12px; cursor:pointer; font-size:14px; font-weight:bold; transition:all 0.3s; }
+.add-btn:hover { transform:scale(1.05); box-shadow:0 4px 20px rgba(255,107,157,0.4); }
+
+/* Memorial cards */
+.memorial-list { display:flex; flex-direction:column; gap:14px; }
+.memorial-card {
+    background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1);
+    border-radius:20px; padding:20px 24px; display:flex; justify-content:space-between;
+    align-items:center; transition:all 0.3s; flex-wrap:wrap; gap:12px;
+}
+.memorial-card:hover { border-color:rgba(255,107,157,0.5); background:rgba(255,107,157,0.06); }
+.card-left { display:flex; align-items:center; gap:16px; }
+.card-icon { font-size:36px; width:56px; height:56px; display:flex; align-items:center; justify-content:center; background:rgba(255,255,255,0.08); border-radius:16px; }
+.card-info h4 { font-size:17px; margin-bottom:4px; }
+.card-date { font-size:12px; color:rgba(255,255,255,0.45); }
+.card-right { text-align:right; }
+.card-countdown { font-size:28px; font-weight:bold; background:linear-gradient(135deg,#ff6b9d,#ffa07a); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.card-countdown.overdue { background:linear-gradient(135deg,#a0a0a0,#c0c0c0); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.card-countdown-label { font-size:11px; color:rgba(255,255,255,0.4); margin-top:2px; }
+.card-delete { background:none; border:1px solid rgba(255,255,255,0.15); color:rgba(255,255,255,0.4); padding:6px 14px; border-radius:12px; cursor:pointer; font-size:12px; transition:all 0.3s; }
+.card-delete:hover { border-color:#e04f4f; color:#e04f4f; }
+
+.empty-state { text-align:center; padding:80px 20px; color:rgba(255,255,255,0.25); }
+.empty-icon { font-size:60px; margin-bottom:12px; }
+
+/* Today badge */
+.today-badge { background:linear-gradient(135deg,#ff6b9d,#ff4080); color:#fff; font-size:11px; padding:2px 10px; border-radius:10px; font-weight:bold; margin-left:8px; animation:pulse 2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+/* Toast */
+.toast { position:fixed; top:20px; right:20px; z-index:2000; background:rgba(255,107,157,0.9); color:#fff; padding:12px 24px; border-radius:12px; font-size:14px; opacity:0; transform:translateX(100px); transition:all 0.3s; }
+.toast.show { opacity:1; transform:translateX(0); }
+
+@media (max-width:600px) {
+    .card-countdown { font-size:22px; }
+    .form-row { flex-direction:column; }
+}
+</style>
+</head>
+<body>
+<div class="hearts-bg" id="heartsBg"></div>
+<div class="toast" id="toast"></div>
+
+<div class="container">
+    <div class="nav">
+        <a href="index.html" class="nav-title">💑 我们的空间</a>
+        <a href="index.html" class="nav-btn">🏠 返回首页</a>
+    </div>
+
+    <h1 class="page-title">📅 纪念日</h1>
+    <p class="page-subtitle">记录属于我们的每一个特别日子</p>
+
+    <!-- Add memorial -->
+    <div class="add-card">
+        <h3>➕ 添加纪念日</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label>日期</label>
+                <input type="date" id="inputDate">
+            </div>
+            <div class="form-group" style="flex:1;min-width:160px;">
+                <label>纪念日名称</label>
+                <input type="text" id="inputName" placeholder="例如：在一起的日子">
+            </div>
+            <div class="form-group" style="min-width:60px;">
+                <label>图标</label>
+                <input type="text" id="inputIcon" placeholder="💕" maxlength="2" style="width:60px;text-align:center;">
+            </div>
+            <div class="form-group" style="min-width:100px;">
+                <label>计数方式</label>
+                <select id="inputMode" style="padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:14px;outline:none;cursor:pointer;">
+                    <option value="since">已经多少天</option>
+                    <option value="until">距离还有多少天</option>
+                </select>
+            </div>
+            <button class="add-btn" onclick="addMemorial()">添加</button>
+        </div>
+    </div>
+
+    <!-- List -->
+    <div class="memorial-list" id="memorialList"></div>
+    <div class="empty-state" id="emptyState">
+        <div class="empty-icon">📅</div>
+        <div>还没有纪念日，添加第一个吧 💕</div>
+    </div>
+</div>
+
+<!-- Pet -->
+<script src="pet.js"></script>
+<script src="pet2.js"></script>
+
+<script>
+const KEY = 'couple_memorials';
+let memorials = [];
+
+function load() { try { memorials = JSON.parse(localStorage.getItem(KEY)||'[]'); } catch(e) { memorials=[]; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(memorials)); } catch(e) { showToast('存储空间不足'); } }
+
+function addMemorial() {
+    const date = document.getElementById('inputDate').value;
+    const name = document.getElementById('inputName').value.trim();
+    const icon = document.getElementById('inputIcon').value.trim() || '💕';
+
+    if (!date) { showToast('请选择日期 📅'); return; }
+    if (!name) { showToast('请输入纪念日名称 💝'); return; }
+
+    const mode = document.getElementById('inputMode').value;
+    memorials.push({ id:Date.now(), date, name, icon, mode });
+    memorials.sort((a,b) => {
+        const da = new Date(a.date), db = new Date(b.date);
+        // Sort by upcoming: closest to today's month-day first
+        const today = new Date();
+        const ma = ((da.getMonth()+1)*100+da.getDate() + 1200 - ((today.getMonth()+1)*100+today.getDate())) % 1200;
+        const mb = ((db.getMonth()+1)*100+db.getDate() + 1200 - ((today.getMonth()+1)*100+today.getDate())) % 1200;
+        return ma - mb;
+    });
+    save(); render();
+    document.getElementById('inputDate').value = '';
+    document.getElementById('inputName').value = '';
+    document.getElementById('inputIcon').value = '💕';
+    showToast('纪念日已添加 💕');
+}
+
+function deleteMemorial(id) {
+    if (!confirm('确定删除这个纪念日吗？')) return;
+    memorials = memorials.filter(m => m.id !== id);
+    save(); render(); showToast('已删除');
+}
+
+function calcDays(targetDate, mode) {
+    const today = new Date(); today.setHours(0,0,0,0);
+    const original = new Date(targetDate);
+    const years = today.getFullYear() - original.getFullYear();
+
+    if (mode === 'since') {
+        // Count days since the original date
+        const daysSince = Math.floor((today - original) / (1000*60*60*24));
+        return { days: daysSince, years, isToday: daysSince === 0 };
+    } else {
+        // Count days until next occurrence (annual)
+        const thisYear = new Date(today.getFullYear(), original.getMonth(), original.getDate());
+        let diff = Math.ceil((thisYear - today) / (1000*60*60*24));
+        if (diff < 0) {
+            const nextYear = new Date(today.getFullYear()+1, original.getMonth(), original.getDate());
+            diff = Math.ceil((nextYear - today) / (1000*60*60*24));
+        }
+        return { days: diff, years, isToday: diff === 0 };
+    }
+}
+
+function render() {
+    load();
+
+    if (memorials.length === 0) {
+        document.getElementById('memorialList').innerHTML = '';
+        document.getElementById('emptyState').style.display = 'block';
+        return;
+    }
+    document.getElementById('emptyState').style.display = 'none';
+
+    document.getElementById('memorialList').innerHTML = memorials.map(m => {
+        const mode = m.mode || 'until';
+        const { days, years, isToday } = calcDays(m.date, mode);
+        const originalDate = new Date(m.date);
+        const dateStr = `${originalDate.getFullYear()}年${originalDate.getMonth()+1}月${originalDate.getDate()}日`;
+
+        let countdownHtml;
+        if (mode === 'since') {
+            if (isToday) {
+                countdownHtml = `<span class="today-badge">🎉 就是今天！</span>`;
+            } else {
+                countdownHtml = `<div class="card-countdown">${days.toLocaleString()}</div><div class="card-countdown-label">已经在一起</div>`;
+            }
+        } else {
+            if (isToday) {
+                countdownHtml = `<span class="today-badge">🎉 就是今天！</span>`;
+            } else {
+                countdownHtml = `<div class="card-countdown">${days}</div><div class="card-countdown-label">天后</div>`;
+            }
+        }
+
+        return `
+        <div class="memorial-card">
+            <div class="card-left">
+                <div class="card-icon">${m.icon}</div>
+                <div class="card-info">
+                    <h4>${m.name} ${isToday?'<span class="today-badge">🎉 今天！</span>':''}</h4>
+                    <div class="card-date">${dateStr} · 第 ${years} 年</div>
+                </div>
+            </div>
+            <div class="card-right">
+                ${countdownHtml}
+            </div>
+            <button class="card-delete" onclick="deleteMemorial(${m.id})">删除</button>
+        </div>`;
+    }).join('');
+}
+
+// Hearts bg
+(function(){
+    const emojis = ['💕','💖','💗','💓','❤️','💝','✨','🌸','🩷'];
+    const bg = document.getElementById('heartsBg');
+    for(let i=0;i<20;i++){
+        const s = document.createElement('span'); s.className='heart-float';
+        s.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+        s.style.left = Math.random()*100+'%'; s.style.animationDelay = Math.random()*8+'s';
+        s.style.animationDuration = (6+Math.random()*8)+'s';
+        s.style.fontSize = (14+Math.random()*20)+'px'; bg.appendChild(s);
+    }
+})();
+
+let toastTimer;
+function showToast(msg) {
+    const t = document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+// Make Enter key trigger add
+document.getElementById('inputName').addEventListener('keydown', e => { if(e.key==='Enter') addMemorial(); });
+
+render();
+
+// Auto-refresh at midnight
+const now = new Date();
+const msToMidnight = new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime() - now.getTime();
+setTimeout(() => { render(); setInterval(render, 86400000); }, msToMidnight + 1000);
+</script>
+</body>
+</html>

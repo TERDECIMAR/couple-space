@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我们的足迹</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+    font-family:'Segoe UI','Microsoft YaHei',sans-serif;
+    background:linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height:100vh; color:#fff;
+}
+
+.hearts-bg { position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:0; }
+.heart-float { position:absolute; animation:floatUp 8s infinite; opacity:0.1; }
+@keyframes floatUp {
+    0% { transform:translateY(100vh) rotate(0); opacity:0; }
+    10% { opacity:0.12; } 90% { opacity:0.12; }
+    100% { transform:translateY(-10vh) rotate(360deg); opacity:0; }
+}
+
+.container { position:relative; z-index:1; max-width:1100px; margin:0 auto; padding:24px; }
+
+.nav { display:flex; justify-content:space-between; align-items:center; padding:16px 28px; background:rgba(255,255,255,0.05); backdrop-filter:blur(10px); border-radius:20px; margin-bottom:20px; }
+.nav-title { font-size:20px; font-weight:bold; background:linear-gradient(135deg,#ff6b9d,#c44dff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; cursor:pointer; }
+.nav-btn { background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:#fff; padding:8px 20px; border-radius:20px; cursor:pointer; font-size:14px; transition:all 0.3s; text-decoration:none; }
+.nav-btn:hover { background:rgba(255,107,157,0.3); border-color:#ff6b9d; }
+
+.page-title { text-align:center; font-size:28px; margin-bottom:4px; font-weight:bold; }
+.page-subtitle { text-align:center; color:rgba(255,255,255,0.5); margin-bottom:20px; font-size:14px; }
+
+.content { display:flex; gap:20px; flex-wrap:wrap; }
+.map-area { flex:1; min-width:500px; background:rgba(255,255,255,0.04); border-radius:20px; padding:16px; border:1px solid rgba(255,255,255,0.08); position:relative; overflow:hidden; }
+.map-area svg { width:100%; height:auto; display:block; }
+.sidebar { width:340px; display:flex; flex-direction:column; gap:14px; }
+
+.city-list-card { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:20px; padding:18px; }
+.city-list-card h4 { font-size:15px; margin-bottom:12px; }
+.city-item { display:flex; justify-content:space-between; align-items:center; padding:8px 12px; background:rgba(255,255,255,0.04); border-radius:12px; margin-bottom:6px; transition:all 0.2s; }
+.city-item:hover { background:rgba(255,107,157,0.1); }
+.city-name { font-size:13px; }
+.city-date { font-size:11px; color:rgba(255,255,255,0.4); }
+.city-del { background:none; border:none; color:rgba(255,255,255,0.3); cursor:pointer; font-size:14px; padding:2px 6px; transition:color 0.2s; }
+.city-del:hover { color:#e04f4f; }
+
+.add-city-card { background:rgba(255,255,255,0.04); border:2px dashed rgba(255,255,255,0.12); border-radius:20px; padding:18px; }
+.add-city-card h4 { font-size:15px; margin-bottom:10px; }
+.form-row { display:flex; flex-direction:column; gap:8px; }
+.form-row input { padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.2); background:rgba(255,255,255,0.08); color:#fff; font-size:13px; outline:none; }
+.form-row input:focus { border-color:#ff6b9d; }
+.form-row input[type="date"] { color-scheme:dark; }
+.add-btn { background:linear-gradient(135deg,#ff6b9d,#c44dff); border:none; color:#fff; padding:10px 20px; border-radius:12px; cursor:pointer; font-size:13px; font-weight:bold; transition:all 0.3s; }
+.add-btn:hover { transform:scale(1.04); box-shadow:0 4px 16px rgba(255,107,157,0.4); }
+
+.stats { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+.stat-card { flex:1; min-width:80px; background:rgba(255,255,255,0.05); border-radius:16px; padding:14px; text-align:center; }
+.stat-num { font-size:26px; font-weight:bold; background:linear-gradient(135deg,#ff6b9d,#ffa07a); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.stat-label { font-size:11px; color:rgba(255,255,255,0.4); margin-top:4px; }
+
+/* City dot on map */
+.map-dot {
+    position:absolute; width:14px; height:14px;
+    background:radial-gradient(circle,#ff6b9d 40%,transparent 70%);
+    border-radius:50%; transform:translate(-50%,-50%);
+    cursor:pointer; z-index:10; transition:all 0.3s;
+}
+.map-dot::after {
+    content:''; position:absolute; top:-3px; left:-3px; width:20px; height:20px;
+    border:2px solid #ff6b9d; border-radius:50%; opacity:0.5;
+    animation:dotPulse 2s ease-in-out infinite;
+}
+.map-dot:hover { transform:translate(-50%,-50%) scale(1.8); background:#ff4080; }
+.map-dot:hover::after { animation:none; opacity:1; }
+@keyframes dotPulse {
+    0%,100% { transform:scale(1); opacity:0.4; }
+    50% { transform:scale(1.5); opacity:0; }
+}
+.dot-tooltip {
+    display:none; position:absolute; background:rgba(0,0,0,0.85);
+    color:#fff; padding:6px 12px; border-radius:8px; font-size:11px;
+    white-space:nowrap; pointer-events:none; z-index:20;
+    transform:translate(-50%,-130%);
+}
+.map-dot:hover .dot-tooltip { display:block; }
+
+/* Toast */
+.toast { position:fixed; top:20px; right:20px; z-index:2000; background:rgba(255,107,157,0.9); color:#fff; padding:12px 24px; border-radius:12px; font-size:14px; opacity:0; transform:translateX(100px); transition:all 0.3s; }
+.toast.show { opacity:1; transform:translateX(0); }
+
+@media (max-width:900px) {
+    .content { flex-direction:column; }
+    .map-area { min-width:auto; }
+    .sidebar { width:100%; }
+}
+</style>
+</head>
+<body>
+<div class="hearts-bg" id="heartsBg"></div>
+<div class="toast" id="toast"></div>
+
+<div class="container">
+    <div class="nav">
+        <a href="index.html" class="nav-title">💑 我们的空间</a>
+        <a href="index.html" class="nav-btn">🏠 返回首页</a>
+    </div>
+
+    <h1 class="page-title">🗺️ 我们的足迹</h1>
+    <p class="page-subtitle">标记我们一起去过的每一个地方 💕</p>
+
+    <!-- Stats -->
+    <div class="stats">
+        <div class="stat-card"><div class="stat-num" id="statCities">0</div><div class="stat-label">去过城市</div></div>
+        <div class="stat-card"><div class="stat-num" id="statProv">0</div><div class="stat-label">覆盖省份</div></div>
+    </div>
+
+    <div class="content">
+        <!-- Map -->
+        <div class="map-area" id="mapArea">
+            <svg viewBox="0 0 800 680" xmlns="http://www.w3.org/2000/svg" id="chinaMap">
+                <!-- China outline loaded from SVG file -->
+                <image href="china-outline.svg" x="30" y="20" width="740" height="620" preserveAspectRatio="xMidYMid meet"/>
+
+                <!-- Taiwan -->
+                <path d="M 760,480 L 770,470 L 780,475 L 785,490 L 780,510 L 770,520 L 758,515 L 755,500 L 758,485 Z"
+                    fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+
+                <!-- Hainan -->
+                <path d="M 540,610 L 555,600 L 565,610 L 560,625 L 548,628 L 538,620 Z"
+                    fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+
+                <!-- City dots rendered by JS -->
+                <g id="cityDots"></g>
+
+                <!-- Legend -->
+                <circle cx="45" cy="640" r="8" fill="#ff6b9d" opacity="0.8"/>
+                <circle cx="45" cy="640" r="12" fill="none" stroke="#ff6b9d" stroke-width="1.5" opacity="0.5"/>
+                <text x="60" y="644" fill="rgba(255,255,255,0.5)" font-size="11">去过</text>
+
+                <circle cx="160" cy="640" r="8" fill="rgba(255,255,255,0.12)"/>
+                <text x="175" y="644" fill="rgba(255,255,255,0.5)" font-size="11">未去过</text>
+            </svg>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="add-city-card">
+                <h4>📍 添加城市</h4>
+                <div class="form-row">
+                    <input type="text" id="inputCity" placeholder="城市名，例如：成都">
+                    <input type="date" id="inputCityDate" placeholder="去的日期（可选）">
+                    <button class="add-btn" onclick="addCity()">标记此城 💕</button>
+                </div>
+            </div>
+
+            <div class="city-list-card">
+                <h4>📋 已打卡城市 (<span id="cityCount">0</span>)</h4>
+                <div id="cityList"></div>
+                <div id="cityEmpty" style="text-align:center;padding:24px;color:rgba(255,255,255,0.2);font-size:13px;">
+                    还没有城市，在地图上选一个吧 🗺️
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="pet.js"></script>
+<script src="pet2.js"></script>
+
+<script>
+const KEY = 'couple_footprints';
+let cities = [];
+
+// Real lat/lon for major Chinese cities
+const CITY_DATA = [
+    {name:'哈尔滨',prov:'黑龙江',lat:45.80,lon:126.53},
+    {name:'长春',prov:'吉林',lat:43.88,lon:125.35},
+    {name:'沈阳',prov:'辽宁',lat:41.80,lon:123.43},
+    {name:'北京',prov:'北京',lat:39.91,lon:116.40},
+    {name:'天津',prov:'天津',lat:39.13,lon:117.20},
+    {name:'石家庄',prov:'河北',lat:38.04,lon:114.48},
+    {name:'太原',prov:'山西',lat:37.87,lon:112.55},
+    {name:'济南',prov:'山东',lat:36.67,lon:116.98},
+    {name:'青岛',prov:'山东',lat:36.07,lon:120.38},
+    {name:'郑州',prov:'河南',lat:34.75,lon:113.63},
+    {name:'西安',prov:'陕西',lat:34.26,lon:108.94},
+    {name:'兰州',prov:'甘肃',lat:36.06,lon:103.79},
+    {name:'西宁',prov:'青海',lat:36.62,lon:101.78},
+    {name:'乌鲁木齐',prov:'新疆',lat:43.83,lon:87.62},
+    {name:'银川',prov:'宁夏',lat:38.49,lon:106.23},
+    {name:'上海',prov:'上海',lat:31.23,lon:121.47},
+    {name:'南京',prov:'江苏',lat:32.06,lon:118.80},
+    {name:'杭州',prov:'浙江',lat:30.27,lon:120.15},
+    {name:'合肥',prov:'安徽',lat:31.86,lon:117.28},
+    {name:'武汉',prov:'湖北',lat:30.58,lon:114.30},
+    {name:'长沙',prov:'湖南',lat:28.23,lon:112.94},
+    {name:'南昌',prov:'江西',lat:28.68,lon:115.86},
+    {name:'福州',prov:'福建',lat:26.07,lon:119.30},
+    {name:'厦门',prov:'福建',lat:24.48,lon:118.08},
+    {name:'广州',prov:'广东',lat:23.13,lon:113.26},
+    {name:'深圳',prov:'广东',lat:22.54,lon:114.06},
+    {name:'南宁',prov:'广西',lat:22.82,lon:108.37},
+    {name:'桂林',prov:'广西',lat:25.27,lon:110.28},
+    {name:'成都',prov:'四川',lat:30.57,lon:104.07},
+    {name:'重庆',prov:'重庆',lat:29.56,lon:106.55},
+    {name:'贵阳',prov:'贵州',lat:26.65,lon:106.63},
+    {name:'昆明',prov:'云南',lat:25.04,lon:102.71},
+    {name:'丽江',prov:'云南',lat:26.87,lon:100.23},
+    {name:'大理',prov:'云南',lat:25.61,lon:100.27},
+    {name:'拉萨',prov:'西藏',lat:29.65,lon:91.13},
+    {name:'海口',prov:'海南',lat:20.02,lon:110.35},
+    {name:'三亚',prov:'海南',lat:18.25,lon:109.51},
+    {name:'台北',prov:'台湾',lat:25.03,lon:121.57},
+    {name:'大连',prov:'辽宁',lat:38.91,lon:121.61},
+    {name:'苏州',prov:'江苏',lat:31.30,lon:120.62},
+    {name:'宁波',prov:'浙江',lat:29.87,lon:121.55},
+    {name:'洛阳',prov:'河南',lat:34.62,lon:112.45},
+    {name:'敦煌',prov:'甘肃',lat:40.14,lon:94.66},
+    {name:'张家界',prov:'湖南',lat:29.12,lon:110.48},
+    {name:'黄山',prov:'安徽',lat:30.13,lon:118.16},
+];
+
+// Projection: same as Python script
+const MIN_LON=72.3, MAX_LON=136.3, MIN_LAT=2.4, MAX_LAT=54.6;
+const SVG_W=800, SVG_H=680, PX=20, PY=20;
+
+function project(lon, lat) {
+    const x = PX + (lon-MIN_LON)/(MAX_LON-MIN_LON)*(SVG_W-2*PX);
+    const y = PY + (MAX_LAT-lat)/(MAX_LAT-MIN_LAT)*(SVG_H-2*PY);
+    return {x, y};
+}
+
+function load() { try { cities = JSON.parse(localStorage.getItem(KEY)||'[]'); } catch(e) { cities=[]; } }
+function save() { try { localStorage.setItem(KEY,JSON.stringify(cities)); } catch(e) { showToast('存储不足'); } }
+
+function addCity() {
+    const name = document.getElementById('inputCity').value.trim();
+    const date = document.getElementById('inputCityDate').value;
+    if (!name) { showToast('请输入城市名 🗺️'); return; }
+    if (cities.find(c => c.name === name)) { showToast('这个城市已经标记过了 💕'); return; }
+    cities.push({ id:Date.now(), name, date: date || null });
+    cities.sort((a,b) => new Date(b.date||0) - new Date(a.date||0));
+    save(); render();
+    document.getElementById('inputCity').value = '';
+    document.getElementById('inputCityDate').value = '';
+    showToast(`${name} 已标记 💕`);
+}
+
+function removeCity(id) {
+    cities = cities.filter(c => c.id !== id);
+    save(); render();
+}
+
+function render() {
+    load();
+    document.getElementById('cityCount').textContent = cities.length;
+    document.getElementById('statCities').textContent = cities.length;
+
+    const provs = new Set();
+    const dotsGroup = document.getElementById('cityDots');
+    dotsGroup.innerHTML = '';
+
+    CITY_DATA.forEach(cd => {
+        const found = cities.find(c => c.name === cd.name);
+        const {x, y} = project(cd.lon, cd.lat);
+        const r = found ? 6 : 3;
+        const fill = found ? '#ff6b9d' : 'rgba(255,255,255,0.15)';
+        const pulseAnim = found ? ' style=\"animation:dotPulse 2s ease-in-out infinite\"' : '';
+
+        if (found) provs.add(cd.prov);
+
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', x);
+        circle.setAttribute('cy', y);
+        circle.setAttribute('r', r);
+        circle.setAttribute('fill', fill);
+        circle.setAttribute('data-city', cd.name);
+        circle.setAttribute('data-prov', cd.prov);
+        circle.setAttribute('data-lon', cd.lon);
+        circle.setAttribute('data-lat', cd.lat);
+        circle.style.cursor = 'pointer';
+        circle.style.transition = 'all 0.3s';
+
+        // Click handler
+        circle.addEventListener('click', function() {
+            if (cities.find(c => c.name === cd.name)) {
+                showToast(`${cd.name} 已经去过啦 💕`);
+                return;
+            }
+            document.getElementById('inputCity').value = cd.name;
+            document.getElementById('inputCityDate').focus();
+            showToast(`选中了 ${cd.name} (${cd.prov}) ✨`);
+        });
+
+        circle.addEventListener('mouseenter', function() {
+            if (!cities.find(c => c.name === cd.name)) {
+                this.setAttribute('r', '6');
+                this.setAttribute('fill', 'rgba(255,107,157,0.5)');
+            }
+        });
+        circle.addEventListener('mouseleave', function() {
+            const found2 = cities.find(c => c.name === cd.name);
+            this.setAttribute('fill', found2 ? '#ff6b9d' : 'rgba(255,255,255,0.15)');
+            this.setAttribute('r', found2 ? '6' : '3');
+        });
+
+        dotsGroup.appendChild(circle);
+    });
+
+    document.getElementById('statProv').textContent = provs.size;
+
+    // City list
+    if (cities.length === 0) {
+        document.getElementById('cityList').innerHTML = '';
+        document.getElementById('cityEmpty').style.display = 'block';
+    } else {
+        document.getElementById('cityEmpty').style.display = 'none';
+        document.getElementById('cityList').innerHTML = cities.map(c => `
+            <div class="city-item">
+                <div>
+                    <span class="city-name">📍 ${c.name}</span>
+                    ${c.date ? `<span class="city-date" style="margin-left:8px;">${c.date}</span>` : ''}
+                </div>
+                <button class="city-del" onclick="removeCity(${c.id})">×</button>
+            </div>
+        `).join('');
+    }
+}
+
+// Enter key
+document.getElementById('inputCity').addEventListener('keydown', e => { if(e.key==='Enter') addCity(); });
+
+// Hearts
+(function(){
+    const emojis = ['💕','💖','💗','❤️','💝','✨','🌸'];
+    const bg = document.getElementById('heartsBg');
+    for(let i=0;i<16;i++){
+        const s = document.createElement('span'); s.className='heart-float';
+        s.textContent=emojis[i%emojis.length]; s.style.left=Math.random()*100+'%';
+        s.style.animationDelay=Math.random()*8+'s'; s.style.animationDuration=(5+Math.random()*7)+'s';
+        s.style.fontSize=(12+Math.random()*16)+'px'; bg.appendChild(s);
+    }
+})();
+
+let toastTimer;
+function showToast(msg) {
+    const t = document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+render();
+</script>
+</body>
+</html>

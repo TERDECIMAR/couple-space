@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我们的空间</title>
+<!-- face-api.js for face detection -->
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<script>
+function launchPet1() {
+    const existing = document.getElementById('petRoot');
+    if (existing) { existing.style.display = 'block'; return; }
+    const script = document.createElement('script'); script.src = 'pet.js';
+    document.body.appendChild(script); showToast('皓丽友来啦 🐱💕');
+}
+function launchPet2() {
+    const existing = document.getElementById('petRoot2');
+    if (existing) { existing.style.display = 'block'; return; }
+    const script = document.createElement('script'); script.src = 'pet2.js';
+    document.body.appendChild(script); showToast('均乐宝来啦 🐶❤️');
+}
+</script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height: 100vh; color: #fff; overflow-x: hidden;
+}
+
+.hearts-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.heart-float { position: absolute; animation: floatUp 8s infinite; opacity: 0.15; }
+@keyframes floatUp {
+    0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+    10% { opacity: 0.2; } 90% { opacity: 0.2; }
+    100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+}
+
+.container { position: relative; z-index: 1; max-width: 1300px; margin: 0 auto; padding: 20px; }
+
+/* Nav */
+.nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 28px; background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); border-radius: 20px; margin-bottom: 24px; }
+.nav-title { font-size: 22px; font-weight: bold; background: linear-gradient(135deg, #ff6b9d, #c44dff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; cursor: pointer; }
+.nav-btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 8px 20px; border-radius: 20px; cursor: pointer; font-size: 14px; transition: all 0.3s; }
+.nav-btn:hover { background: rgba(255,107,157,0.3); border-color: #ff6b9d; }
+
+/* Home */
+.home-page { text-align: center; padding: 60px 20px; }
+.home-title { font-size: 52px; font-weight: bold; margin-bottom: 15px; background: linear-gradient(135deg, #ff6b9d, #ffa07a, #c44dff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.home-subtitle { font-size: 18px; color: rgba(255,255,255,0.6); margin-bottom: 60px; }
+.home-subtitle span { color: #ff6b9d; }
+
+.feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 25px; max-width: 1000px; margin: 0 auto; }
+.feature-card { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; padding: 40px 25px; cursor: pointer; transition: all 0.4s; position: relative; overflow: hidden; }
+.feature-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, rgba(255,107,157,0.15), rgba(196,77,255,0.15)); opacity: 0; transition: opacity 0.4s; }
+.feature-card:hover { transform: translateY(-8px); border-color: #ff6b9d; }
+.feature-card:hover::before { opacity: 1; }
+.feature-icon { font-size: 48px; margin-bottom: 15px; position: relative; z-index: 1; }
+.feature-name { font-size: 20px; font-weight: bold; margin-bottom: 8px; position: relative; z-index: 1; }
+.feature-desc { font-size: 13px; color: rgba(255,255,255,0.5); position: relative; z-index: 1; }
+.feature-badge { position: absolute; top: 15px; right: 15px; z-index: 2; background: #ff6b9d; color: #fff; font-size: 10px; padding: 3px 10px; border-radius: 10px; }
+.feature-card.disabled { opacity: 0.4; pointer-events: none; }
+
+/* Album */
+.album-page { display: none; }
+.album-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+.album-title { font-size: 28px; font-weight: bold; }
+.album-stats { color: rgba(255,255,255,0.5); font-size: 14px; }
+
+/* Category tabs */
+.cat-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.cat-tab { padding: 8px 18px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7); cursor: pointer; font-size: 13px; transition: all 0.3s; }
+.cat-tab:hover { border-color: #ff6b9d; color: #fff; }
+.cat-tab.active { background: rgba(255,107,157,0.25); border-color: #ff6b9d; color: #ff6b9d; font-weight: bold; }
+.cat-count { font-size: 11px; opacity: 0.6; margin-left: 4px; }
+
+/* Search bar */
+.search-row { display: flex; gap: 10px; margin-bottom: 20px; align-items: center; flex-wrap: wrap; }
+.search-input { flex: 1; min-width: 200px; padding: 10px 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; font-size: 14px; outline: none; transition: border 0.3s; }
+.search-input:focus { border-color: #ff6b9d; }
+.search-input::placeholder { color: rgba(255,255,255,0.3); }
+
+/* Upload */
+.upload-area { border: 2px dashed rgba(255,255,255,0.2); border-radius: 20px; padding: 30px; text-align: center; margin-bottom: 20px; cursor: pointer; transition: all 0.3s; }
+.upload-area:hover { border-color: #ff6b9d; background: rgba(255,107,157,0.05); }
+.upload-icon { font-size: 36px; margin-bottom: 8px; }
+.upload-text { font-size: 15px; color: rgba(255,255,255,0.7); }
+.upload-hint { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 6px; }
+.upload-status { text-align: center; padding: 10px; font-size: 13px; color: #ffa07a; display: none; }
+
+/* Photo grid */
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+.photo-item { position: relative; border-radius: 14px; overflow: hidden; aspect-ratio: 4/3; cursor: pointer; transition: all 0.3s; border: 2px solid transparent; background: rgba(0,0,0,0.3); }
+.photo-item:hover { transform: scale(1.03); border-color: #ff6b9d; z-index: 2; }
+.photo-item img { width: 100%; height: 100%; object-fit: cover; }
+.photo-overlay { position: absolute; bottom: 0; left: 0; right: 0; padding: 25px 10px 8px; background: linear-gradient(transparent, rgba(0,0,0,0.75)); display: flex; justify-content: space-between; align-items: flex-end; }
+.photo-label { font-size: 10px; padding: 2px 8px; border-radius: 8px; color: #fff; font-weight: bold; }
+.label-boy { background: rgba(65,114,196,0.8); } .label-girl { background: rgba(255,107,157,0.8); }
+.label-couple { background: rgba(196,77,255,0.8); } .label-object { background: rgba(255,160,122,0.8); }
+.label-scenery { background: rgba(112,173,71,0.8); }
+.photo-date-label { font-size: 10px; color: rgba(255,255,255,0.7); }
+.photo-actions { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; opacity: 0; transition: opacity 0.3s; }
+.photo-item:hover .photo-actions { opacity: 1; }
+.photo-act-btn { width: 28px; height: 28px; border-radius: 50%; background: rgba(0,0,0,0.6); color: #fff; border: none; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+.photo-act-btn:hover { background: rgba(255,107,157,0.8); }
+.photo-act-btn.reclass { font-size: 11px; width: auto; padding: 0 8px; border-radius: 12px; }
+
+/* Reclassify dropdown */
+.reclass-menu { position: absolute; top: 40px; right: 0; background: rgba(30,30,50,0.95); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 6px 0; z-index: 10; display: none; min-width: 100px; }
+.reclass-menu.show { display: block; }
+.reclass-menu div { padding: 6px 14px; font-size: 12px; cursor: pointer; color: rgba(255,255,255,0.8); transition: all 0.2s; white-space: nowrap; }
+.reclass-menu div:hover { background: rgba(255,107,157,0.3); color: #fff; }
+
+.empty-state { text-align: center; padding: 80px 20px; color: rgba(255,255,255,0.3); }
+.empty-icon { font-size: 64px; margin-bottom: 15px; }
+
+/* Lightbox */
+.lightbox { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 1000; align-items: center; justify-content: center; flex-direction: column; }
+.lightbox.active { display: flex; }
+.lightbox img { max-width: 90%; max-height: 78vh; border-radius: 12px; }
+.lightbox-info { margin-top: 12px; font-size: 13px; color: rgba(255,255,255,0.6); }
+.lightbox-close { position: absolute; top: 20px; right: 30px; font-size: 40px; color: #fff; cursor: pointer; z-index: 1001; }
+.lightbox-prev, .lightbox-next { position: absolute; top: 50%; transform: translateY(-50%); font-size: 44px; color: #fff; cursor: pointer; padding: 20px; user-select: none; }
+.lightbox-prev { left: 20px; } .lightbox-next { right: 20px; }
+
+/* Toast */
+.toast { position: fixed; top: 20px; right: 20px; z-index: 2000; background: rgba(255,107,157,0.9); color: #fff; padding: 12px 24px; border-radius: 12px; font-size: 14px; opacity: 0; transform: translateX(100px); transition: all 0.3s; }
+.toast.show { opacity: 1; transform: translateX(0); }
+
+@media (max-width: 768px) {
+    .home-title { font-size: 34px; }
+    .feature-grid { grid-template-columns: repeat(2, 1fr); }
+    .photo-grid { grid-template-columns: repeat(2, 1fr); }
+    .cat-tabs { gap: 4px; } .cat-tab { padding: 6px 12px; font-size: 12px; }
+}
+</style>
+</head>
+<body>
+
+<div class="hearts-bg" id="heartsBg"></div>
+<div class="toast" id="toast"></div>
+
+<div class="container">
+    <div class="nav">
+        <div class="nav-title" onclick="showPage('home')">💑 我们的空间</div>
+        <button class="nav-btn" onclick="showPage('home')" id="navHomeBtn">🏠 首页</button>
+    </div>
+
+    <!-- HOME -->
+    <div class="home-page" id="homePage">
+        <h1 class="home-title">我们的空间</h1>
+        <p class="home-subtitle">记录我们在一起的<span>每一天</span> 💕</p>
+        <div class="feature-grid">
+            <div class="feature-card" onclick="showPage('album')"><span class="feature-badge">可用</span><div class="feature-icon">📸</div><div class="feature-name">AI 情侣相册</div><div class="feature-desc">批量上传 · 智能分类 · 时间检索</div></div>
+            <div class="feature-card" onclick="window.location.href='memorial.html'"><span class="feature-badge">可用</span><div class="feature-icon">📅</div><div class="feature-name">纪念日</div><div class="feature-desc">倒数属于我们的每一个特别日子</div></div>
+            <div class="feature-card" onclick="window.location.href='lovewall.html'"><span class="feature-badge">可用</span><div class="feature-icon">💌</div><div class="feature-name">情书墙</div><div class="feature-desc">把情书钉在红砖墙上</div></div>
+            <div class="feature-card" onclick="window.location.href='footprint.html'"><span class="feature-badge">可用</span><div class="feature-icon">🗺️</div><div class="feature-name">我们的足迹</div><div class="feature-desc">在地图上标记一起去过的地方</div></div>
+            <div class="feature-card" id="petCard1" onclick="launchPet1()"><span class="feature-badge">可用</span><div class="feature-icon">🐶</div><div class="feature-name">皓丽友</div><div class="feature-desc">点我！小精灵出来陪你</div></div>
+            <div class="feature-card" id="petCard2" onclick="launchPet2()"><span class="feature-badge">可用</span><div class="feature-icon">🐱</div><div class="feature-name">均乐宝</div><div class="feature-desc">点我！小精灵出来陪你</div></div>
+        </div>
+    </div>
+
+    <!-- ALBUM -->
+    <div class="album-page" id="albumPage">
+        <div class="album-top">
+            <div><div class="album-title">📸 AI 情侣相册</div><div class="album-stats" id="albumStats">共 0 张照片</div></div>
+            <button class="nav-btn" onclick="showPage('home')">← 返回首页</button>
+        </div>
+
+        <!-- Upload -->
+        <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+            <div class="upload-icon">📤</div>
+            <div class="upload-text">批量上传照片 — 自动 AI 分类</div>
+            <div class="upload-hint">支持 JPG / PNG / GIF / WebP · 可多选 · AI 自动识别人物/合照/物品/风景</div>
+            <input type="file" id="fileInput" accept="image/*" multiple hidden onchange="uploadPhotos(event)">
+        </div>
+        <div class="upload-status" id="uploadStatus"></div>
+
+        <!-- Category tabs -->
+        <div class="cat-tabs" id="catTabs">
+            <div class="cat-tab active" onclick="filterCategory('all')">📋 全部<span class="cat-count" id="cntAll"></span></div>
+            <div class="cat-tab" onclick="filterCategory('boy')">👦 男生照<span class="cat-count" id="cntBoy"></span></div>
+            <div class="cat-tab" onclick="filterCategory('girl')">👧 女生照<span class="cat-count" id="cntGirl"></span></div>
+            <div class="cat-tab" onclick="filterCategory('couple')">💑 双人合照<span class="cat-count" id="cntCouple"></span></div>
+            <div class="cat-tab" onclick="filterCategory('object')">🎁 物品照<span class="cat-count" id="cntObject"></span></div>
+            <div class="cat-tab" onclick="filterCategory('scenery')">🏞️ 风景照<span class="cat-count" id="cntScenery"></span></div>
+        </div>
+
+        <!-- Search -->
+        <div class="search-row">
+            <input class="search-input" type="text" id="searchInput" placeholder="🔍 按日期检索，例如: 2026-07 或 7月19日" oninput="renderAlbum()">
+            <button class="nav-btn" onclick="document.getElementById('searchInput').value='';renderAlbum()">清除</button>
+        </div>
+
+        <!-- Grid -->
+        <div class="photo-grid" id="photoGrid"></div>
+        <div class="empty-state" id="emptyState"><div class="empty-icon">📷</div><div>还没有照片，点击上方上传吧 💕</div></div>
+    </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <span class="lightbox-close">&times;</span>
+    <span class="lightbox-prev" onclick="event.stopPropagation();navLightbox(-1)">‹</span>
+    <img id="lightboxImg" src="">
+    <div class="lightbox-info" id="lightboxInfo"></div>
+    <span class="lightbox-next" onclick="event.stopPropagation();navLightbox(1)">›</span>
+</div>
+
+<script>
+// ========== HEARTS BG ==========
+(function(){
+    const emojis = ['💕','💖','💗','💓','❤️','💝','✨','🌸','🩷'];
+    const bg = document.getElementById('heartsBg');
+    for(let i=0;i<25;i++){
+        const s = document.createElement('span'); s.className='heart-float';
+        s.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+        s.style.left=Math.random()*100+'%'; s.style.animationDelay=Math.random()*8+'s';
+        s.style.animationDuration=(6+Math.random()*8)+'s';
+        s.style.fontSize=(16+Math.random()*28)+'px'; bg.appendChild(s);
+    }
+})();
+
+// ========== STORAGE ==========
+const KEY = 'couple_album_v2';
+let photos = [];
+let currentCat = 'all';
+let lightboxIdx = -1;
+let filteredPhotos = [];
+let faceModelReady = false;
+
+function load(){ try{photos=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){photos=[];} }
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(photos));}catch(e){showToast('存储空间不足 😢');} }
+
+// ========== FACE DETECTION INIT ==========
+async function initFaceAPI() {
+    try {
+        const MODEL_URL = 'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/weights';
+        await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+        faceModelReady = true;
+        console.log('Face detection ready');
+    } catch(e) {
+        console.warn('Face API not available, using heuristic fallback:', e.message);
+        faceModelReady = false;
+    }
+}
+initFaceAPI();
+
+// ========== AI CLASSIFICATION ==========
+async function classifyPhoto(dataUrl) {
+    // Try face detection first
+    let faceCount = -1;
+    if (faceModelReady) {
+        try {
+            const img = await faceapi.fetchImage(dataUrl);
+            const detections = await faceapi.detectAllFaces(img, new faceapi.TinyFaceDetectorOptions({ scoreThreshold: 0.5 }));
+            faceCount = detections.length;
+        } catch(e) { faceCount = -1; }
+    }
+
+    // If face detection worked
+    if (faceCount >= 0) {
+        if (faceCount === 0) return classifyNoFace(dataUrl);
+        if (faceCount === 1) return 'boy'; // default, user can change
+        if (faceCount >= 2) return 'couple';
+    }
+
+    // Fallback: heuristic based on image analysis
+    return classifyByHeuristic(dataUrl);
+}
+
+function classifyNoFace(dataUrl) {
+    // Simple heuristic: analyze color distribution via canvas
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = function() {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width = Math.min(img.width, 200);
+            const h = canvas.height = Math.min(img.height, 200);
+            ctx.drawImage(img, 0, 0, w, h);
+            const data = ctx.getImageData(0, 0, w, h).data;
+
+            let colorVar = 0, total = 0;
+            let rSum = 0, gSum = 0, bSum = 0;
+            for (let i = 0; i < data.length; i += 16) {
+                rSum += data[i]; gSum += data[i+1]; bSum += data[i+2]; total++;
+            }
+            const rAvg = rSum/total, gAvg = gSum/total, bAvg = bSum/total;
+
+            for (let i = 0; i < data.length; i += 16) {
+                colorVar += Math.abs(data[i]-rAvg) + Math.abs(data[i+1]-gAvg) + Math.abs(data[i+2]-bAvg);
+            }
+            colorVar /= total;
+
+            // High color variance → likely scenery; low → likely object
+            if (colorVar > 80) resolve('scenery');
+            else resolve('object');
+        };
+        img.src = dataUrl;
+    });
+}
+
+function classifyByHeuristic(dataUrl) {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = function() {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width = Math.min(img.width, 300);
+            const h = canvas.height = Math.min(img.height, 300);
+            ctx.drawImage(img, 0, 0, w, h);
+
+            // Check aspect ratio and brightness distribution
+            // Tall portrait-like images more likely to be solo photos
+            const ratio = img.width / img.height;
+
+            const data = ctx.getImageData(0,0,w,h).data;
+            let brightness = 0;
+            for (let i=0; i<data.length; i+=16) brightness += (data[i]+data[i+1]+data[i+2])/3;
+            brightness /= (data.length/16);
+
+            // Heuristic: portrait-shaped + moderate brightness → likely solo (default boy)
+            // Very wide → likely scenery
+            if (ratio > 1.6) resolve('scenery');
+            else if (ratio < 0.6 && brightness < 150) resolve('boy'); // portrait orientation
+            else resolve('object');
+        };
+        img.src = dataUrl;
+    });
+}
+
+// ========== UPLOAD ==========
+async function uploadPhotos(event) {
+    const files = event.target.files;
+    if (!files.length) return;
+
+    const status = document.getElementById('uploadStatus');
+    status.style.display = 'block';
+    let processed = 0;
+
+    for (const file of files) {
+        if (!file.type.startsWith('image/')) { processed++; continue; }
+        status.textContent = `正在分析: ${file.name} (${processed+1}/${files.length}) ...`;
+
+        const dataUrl = await readFile(file);
+        const category = await classifyPhoto(dataUrl);
+
+        photos.unshift({
+            id: Date.now() + Math.random(),
+            dataUrl, name: file.name, category,
+            date: new Date().toISOString()
+        });
+        processed++;
+    }
+
+    status.style.display = 'none';
+    save();
+    updateCounts();
+    renderAlbum();
+    showToast(`已上传 ${files.length} 张，AI 自动分类完成 ✨`);
+    event.target.value = '';
+}
+
+function readFile(file) {
+    return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.readAsDataURL(file);
+    });
+}
+
+// ========== RENDER ==========
+function renderAlbum() {
+    load();
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+
+    filteredPhotos = photos.filter(p => {
+        // Category filter
+        if (currentCat !== 'all' && p.category !== currentCat) return false;
+        // Date search
+        if (searchTerm) {
+            const d = new Date(p.date);
+            const dateStr = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+            const searchable = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${d.getMonth()+1}月${d.getDate()}日 ${dateStr}`.toLowerCase();
+            if (!searchable.includes(searchTerm)) return false;
+        }
+        return true;
+    });
+
+    const grid = document.getElementById('photoGrid');
+    const empty = document.getElementById('emptyState');
+    document.getElementById('albumStats').textContent = `共 ${photos.length} 张 · 当前显示 ${filteredPhotos.length} 张`;
+
+    if (filteredPhotos.length === 0) {
+        grid.innerHTML = ''; empty.style.display = 'block'; return;
+    }
+    empty.style.display = 'none';
+
+    const catLabels = { boy: '👦 男生', girl: '👧 女生', couple: '💑 合照', object: '🎁 物品', scenery: '🏞️ 风景' };
+    const labelClass = { boy:'label-boy', girl:'label-girl', couple:'label-couple', object:'label-object', scenery:'label-scenery' };
+
+    grid.innerHTML = filteredPhotos.map((p, idx) => {
+        const d = new Date(p.date);
+        const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+        return `<div class="photo-item" onclick="openLightbox(${idx})">
+            <img src="${p.dataUrl}" alt="${p.name}" loading="lazy">
+            <div class="photo-overlay">
+                <span class="photo-label ${labelClass[p.category]}">${catLabels[p.category]}</span>
+                <span class="photo-date-label">${dateStr}</span>
+            </div>
+            <div class="photo-actions">
+                <button class="photo-act-btn reclass" onclick="event.stopPropagation();toggleReclass(event, ${idx})" title="重新分类">🔄</button>
+                <button class="photo-act-btn" onclick="event.stopPropagation();deletePhoto(${idx})" title="删除">×</button>
+                <div class="reclass-menu" id="reclassMenu${idx}">
+                    <div onclick="event.stopPropagation();reclassify(${idx},'boy')">👦 男生照</div>
+                    <div onclick="event.stopPropagation();reclassify(${idx},'girl')">👧 女生照</div>
+                    <div onclick="event.stopPropagation();reclassify(${idx},'couple')">💑 合照</div>
+                    <div onclick="event.stopPropagation();reclassify(${idx},'object')">🎁 物品照</div>
+                    <div onclick="event.stopPropagation();reclassify(${idx},'scenery')">🏞️ 风景照</div>
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+
+    updateCounts();
+}
+
+function updateCounts() {
+    const counts = {};
+    ['all','boy','girl','couple','object','scenery'].forEach(c => counts[c] = c==='all' ? photos.length : photos.filter(p=>p.category===c).length);
+    document.getElementById('cntAll').textContent = `(${counts.all})`;
+    document.getElementById('cntBoy').textContent = `(${counts.boy})`;
+    document.getElementById('cntGirl').textContent = `(${counts.girl})`;
+    document.getElementById('cntCouple').textContent = `(${counts.couple})`;
+    document.getElementById('cntObject').textContent = `(${counts.object})`;
+    document.getElementById('cntScenery').textContent = `(${counts.scenery})`;
+}
+
+function filterCategory(cat) {
+    currentCat = cat;
+    document.querySelectorAll('.cat-tab').forEach((t,i) => t.classList.toggle('active', i === ['all','boy','girl','couple','object','scenery'].indexOf(cat)));
+    renderAlbum();
+}
+
+function toggleReclass(event, idx) {
+    event.stopPropagation();
+    // Close all other menus
+    document.querySelectorAll('.reclass-menu.show').forEach(m => m.classList.remove('show'));
+    document.getElementById('reclassMenu'+idx).classList.toggle('show');
+}
+document.addEventListener('click', () => document.querySelectorAll('.reclass-menu.show').forEach(m => m.classList.remove('show')));
+
+function reclassify(idx, newCat) {
+    const actualPhoto = photos.find(p => p.id === filteredPhotos[idx].id);
+    if (actualPhoto) { actualPhoto.category = newCat; save(); }
+    renderAlbum();
+    showToast('已重新分类 ✨');
+}
+
+// ========== DELETE ==========
+function deletePhoto(idx) {
+    const actualIdx = photos.findIndex(p => p.id === filteredPhotos[idx].id);
+    if (actualIdx >= 0 && confirm('确定删除这张照片吗？')) {
+        photos.splice(actualIdx, 1); save(); renderAlbum(); showToast('已删除');
+    }
+}
+
+// ========== LIGHTBOX ==========
+function openLightbox(idx) {
+    lightboxIdx = idx;
+    const p = filteredPhotos[idx];
+    document.getElementById('lightboxImg').src = p.dataUrl;
+    const d = new Date(p.date);
+    const catLabels = { boy:'👦 男生照', girl:'👧 女生照', couple:'💑 双人合照', object:'🎁 物品照', scenery:'🏞️ 风景照' };
+    document.getElementById('lightboxInfo').textContent = `${catLabels[p.category]}  ·  ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    document.getElementById('lightbox').classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+function closeLightbox() { document.getElementById('lightbox').classList.remove('active'); document.body.style.overflow = ''; }
+function navLightbox(dir) {
+    if (!filteredPhotos.length) return;
+    lightboxIdx = (lightboxIdx + dir + filteredPhotos.length) % filteredPhotos.length;
+    openLightbox(lightboxIdx);
+}
+document.addEventListener('keydown', e => {
+    if (document.getElementById('lightbox').classList.contains('active')) {
+        if (e.key==='Escape') closeLightbox();
+        if (e.key==='ArrowLeft') navLightbox(-1);
+        if (e.key==='ArrowRight') navLightbox(1);
+    }
+});
+
+// ========== PAGE ==========
+function showPage(page) {
+    document.getElementById('homePage').style.display = page==='home'?'block':'none';
+    document.getElementById('albumPage').style.display = page==='album'?'block':'none';
+    document.getElementById('navHomeBtn').style.display = page==='home'?'none':'inline-block';
+    if (page==='album') renderAlbum();
+    window.scrollTo(0,0);
+}
+
+// ========== TOAST ==========
+let toastTimer;
+function showToast(msg) {
+    const t = document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ========== INIT ==========
+load(); showPage('home');
+</script>
+</body>
+</html>
