@@ -631,9 +631,9 @@ function showToast(msg) {
 // ========== Welcome fireworks ==========
 function playWelcomeFireworks() {
     const overlay = document.getElementById('welcomeOverlay');
-    // Only play once per browser session
-    if (sessionStorage.getItem('welcome_played')) return;
-    sessionStorage.setItem('welcome_played', '1');
+    // Only play once ever (per browser), never replay
+    if (localStorage.getItem('welcome_played')) return;
+    localStorage.setItem('welcome_played', '1');
 
     const colors = ['#ff6b9d', '#ffa07a', '#c44dff', '#ffd700', '#ff4080', '#40c4ff', '#ff8a65', '#fff'];
     const emojis = ['🎆','🎇','✨','🎉','🎂','💖'];
