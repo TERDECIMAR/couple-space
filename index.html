@@ -632,7 +632,12 @@ function showToast(msg) {
 function playWelcomeFireworks() {
     const overlay = document.getElementById('welcomeOverlay');
     // Only play once ever (per browser), never replay
-    if (localStorage.getItem('welcome_played')) return;
+    if (localStorage.getItem('welcome_played')) {
+        // Already played before - immediately hide and remove overlay
+        overlay.style.display = 'none';
+        overlay.remove();
+        return;
+    }
     localStorage.setItem('welcome_played', '1');
 
     const colors = ['#ff6b9d', '#ffa07a', '#c44dff', '#ffd700', '#ff4080', '#40c4ff', '#ff8a65', '#fff'];
