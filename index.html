@@ -134,6 +134,41 @@ body {
     .photo-grid { grid-template-columns: repeat(2, 1fr); }
     .cat-tabs { gap: 4px; } .cat-tab { padding: 6px 12px; font-size: 12px; }
 }
+
+/* ========== Chat modal ========== */
+.chat-overlay {
+    display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+    background:rgba(0,0,0,0.6); z-index:100000; align-items:center; justify-content:center;
+}
+.chat-overlay.show { display:flex; }
+.chat-window {
+    width:90%; max-width:420px; height:80vh; max-height:600px;
+    background:#1a1a2e; border-radius:24px; display:flex; flex-direction:column;
+    overflow:hidden; border:2px solid #ff6b9d; box-shadow:0 10px 60px rgba(255,107,157,0.3);
+}
+.chat-header {
+    padding:16px 20px; background:linear-gradient(135deg,#ff6b9d,#c44dff);
+    display:flex; align-items:center; gap:12px; flex-shrink:0;
+}
+.chat-avatar { width:42px; height:42px; border-radius:50%; background:rgba(255,255,255,0.3); display:flex; align-items:center; justify-content:center; font-size:22px; }
+.chat-header-info h3 { font-size:16px; margin:0; }
+.chat-header-info p { font-size:11px; margin:2px 0 0; opacity:0.85; }
+.chat-close { margin-left:auto; background:none; border:none; color:#fff; font-size:22px; cursor:pointer; padding:4px 8px; }
+.chat-body { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:12px; background:#f7f7fb; }
+.chat-msg { max-width:80%; padding:10px 14px; border-radius:16px; font-size:14px; line-height:1.5; word-break:break-word; white-space:pre-wrap; }
+.chat-msg.ai { align-self:flex-start; background:#fff; border-bottom-left-radius:4px; color:#333; box-shadow:0 1px 3px rgba(0,0,0,0.1); }
+.chat-msg.user { align-self:flex-end; background:linear-gradient(135deg,#ff6b9d,#c44dff); color:#fff; border-bottom-right-radius:4px; }
+.chat-msg.typing { display:flex; gap:4px; align-items:center; }
+.chat-msg.typing span { width:8px; height:8px; border-radius:50%; background:#bbb; animation:typingBounce 1.2s infinite; }
+.chat-msg.typing span:nth-child(2) { animation-delay:0.2s; }
+.chat-msg.typing span:nth-child(3) { animation-delay:0.4s; }
+@keyframes typingBounce { 0%,60%,100% { transform:translateY(0); } 30% { transform:translateY(-8px); } }
+.chat-input-area { display:flex; gap:10px; padding:12px 16px; background:#fff; border-top:1px solid #eee; flex-shrink:0; }
+.chat-input { flex:1; padding:10px 16px; border-radius:20px; border:1px solid #ddd; font-size:14px; outline:none; }
+.chat-input:focus { border-color:#ff6b9d; }
+.chat-send { width:42px; height:42px; border-radius:50%; background:linear-gradient(135deg,#ff6b9d,#c44dff); border:none; color:#fff; font-size:18px; cursor:pointer; flex-shrink:0; transition:transform 0.2s; }
+.chat-send:hover { transform:scale(1.1); }
+.chat-send:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
 </style>
 </head>
 <body>
@@ -158,6 +193,7 @@ body {
             <div class="feature-card" onclick="window.location.href='footprint.html'"><span class="feature-badge">可用</span><div class="feature-icon">🗺️</div><div class="feature-name">我们的足迹</div><div class="feature-desc">在地图上标记一起去过的地方</div></div>
             <div class="feature-card" id="petCard1" onclick="launchPet1()"><span class="feature-badge">可用</span><div class="feature-icon">🐶</div><div class="feature-name">皓丽友</div><div class="feature-desc">点我！小精灵出来陪你</div></div>
             <div class="feature-card" id="petCard2" onclick="launchPet2()"><span class="feature-badge">可用</span><div class="feature-icon">🐱</div><div class="feature-name">均乐宝</div><div class="feature-desc">点我！小精灵出来陪你</div></div>
+            <div class="feature-card" onclick="openChat()"><span class="feature-badge">AI</span><div class="feature-icon">💬</div><div class="feature-name">皓丽友AI</div><div class="feature-desc">和皓丽友聊聊天吧</div></div>
         </div>
     </div>
 
@@ -204,6 +240,25 @@ body {
     <img id="lightboxImg" src="">
     <div class="lightbox-info" id="lightboxInfo"></div>
     <span class="lightbox-next" onclick="event.stopPropagation();navLightbox(1)">›</span>
+</div>
+
+<!-- Chat -->
+<div class="chat-overlay" id="chatOverlay">
+    <div class="chat-window">
+        <div class="chat-header">
+            <div class="chat-avatar">🐶</div>
+            <div class="chat-header-info">
+                <h3>皓丽友AI</h3>
+                <p>在线 · 皓丽友的分身</p>
+            </div>
+            <button class="chat-close" onclick="closeChat()">×</button>
+        </div>
+        <div class="chat-body" id="chatBody"></div>
+        <div class="chat-input-area">
+            <input class="chat-input" id="chatInput" placeholder="和皓丽友说点什么..." onkeydown="if(event.key==='Enter')sendChat()">
+            <button class="chat-send" id="chatSendBtn" onclick="sendChat()">➤</button>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -504,6 +559,133 @@ function showToast(msg) {
 
 // ========== INIT ==========
 load(); showPage('home');
+
+// ========== AI Chat ==========
+const CHAT_SYSTEM_PROMPT = `你是"皓丽友"，一个温柔贴心的男朋友。你的女朋友"均乐宝"会通过这个聊天框和你说话。请以皓丽友的身份，用自然、甜蜜但不油腻的语气回复。要求：
+1. 称呼对方可以偶尔用"宝宝""亲爱的"，但不要每句都用，保持自然
+2. 语气温暖、关心对方，像真实的异地恋情侣日常聊天
+3. 回复简洁（1-3句话），不要长篇大论，像微信聊天
+4. 偶尔可以问对方今天过得怎么样、有没有好好吃饭、工作累不累
+5. 可以撒娇、可以认真，但要真诚，不说空泛的套话
+6. 不要用"作为AI"之类的表述，你就是皓丽友`;
+
+let chatHistory = [];
+let chatOpened = false;
+
+function getApiKey() {
+    return localStorage.getItem('deepseek_api_key') || '';
+}
+
+function openChat() {
+    document.getElementById('chatOverlay').classList.add('show');
+    if (!chatOpened) {
+        chatOpened = true;
+        chatHistory = [{ role: 'system', content: CHAT_SYSTEM_PROMPT }];
+        if (getApiKey()) {
+            const firstMsg = '宝宝，我是皓丽友呀～最近还好吗？有没有好好吃饭？想你了 ❤️';
+            appendChatMsg('ai', firstMsg);
+            chatHistory.push({ role: 'assistant', content: firstMsg });
+        } else {
+            appendChatMsg('ai', '宝宝，第一次见面，先把我的 API 钥匙填上吧～');
+            showApiKeyInput();
+        }
+    }
+    document.getElementById('chatInput').focus();
+}
+
+function showApiKeyInput() {
+    const body = document.getElementById('chatBody');
+    const div = document.createElement('div');
+    div.className = 'chat-msg ai';
+    div.innerHTML = '<input id="apiKeyInput" placeholder="粘贴 DeepSeek API Key (sk-...)" style="width:100%;border:1px solid #ddd;border-radius:8px;padding:8px;font-size:13px;"><button onclick="saveApiKey()" style="margin-top:6px;padding:6px 14px;border:none;border-radius:8px;background:linear-gradient(135deg,#ff6b9d,#c44dff);color:#fff;cursor:pointer;font-size:13px;">保存</button>';
+    body.appendChild(div);
+    body.scrollTop = body.scrollHeight;
+}
+
+function saveApiKey() {
+    const key = document.getElementById('apiKeyInput').value.trim();
+    if (!key.startsWith('sk-')) {
+        appendChatMsg('ai', '这个钥匙格式不对哦，应该是 sk- 开头的～');
+        return;
+    }
+    localStorage.setItem('deepseek_api_key', key);
+    appendChatMsg('ai', '收到钥匙啦！现在可以开始聊天了，想说什么都可以 ❤️');
+    chatHistory.push({ role: 'assistant', content: '收到钥匙啦！现在可以开始聊天了，想说什么都可以 ❤️' });
+}
+
+function closeChat() {
+    document.getElementById('chatOverlay').classList.remove('show');
+}
+
+function appendChatMsg(role, text) {
+    const body = document.getElementById('chatBody');
+    const div = document.createElement('div');
+    div.className = 'chat-msg ' + (role === 'ai' ? 'ai' : 'user');
+    div.textContent = text;
+    body.appendChild(div);
+    body.scrollTop = body.scrollHeight;
+}
+
+function showTyping() {
+    const body = document.getElementById('chatBody');
+    const div = document.createElement('div');
+    div.className = 'chat-msg ai typing';
+    div.id = 'typingIndicator';
+    div.innerHTML = '<span></span><span></span><span></span>';
+    body.appendChild(div);
+    body.scrollTop = body.scrollHeight;
+}
+
+function removeTyping() {
+    const t = document.getElementById('typingIndicator');
+    if (t) t.remove();
+}
+
+async function sendChat() {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    if (!getApiKey()) {
+        showApiKeyInput();
+        return;
+    }
+
+    appendChatMsg('user', text);
+    chatHistory.push({ role: 'user', content: text });
+    input.value = '';
+    document.getElementById('chatSendBtn').disabled = true;
+    showTyping();
+
+    try {
+        const resp = await fetch('https://api.deepseek.com/chat/completions', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + getApiKey()
+            },
+            body: JSON.stringify({
+                model: 'deepseek-chat',
+                messages: chatHistory,
+                max_tokens: 200,
+                temperature: 0.9
+            })
+        });
+        const data = await resp.json();
+        removeTyping();
+        if (data.choices && data.choices[0]) {
+            const reply = data.choices[0].message.content;
+            appendChatMsg('ai', reply);
+            chatHistory.push({ role: 'assistant', content: reply });
+        } else {
+            appendChatMsg('ai', '抱歉宝宝，我这边网络有点问题，稍等再试试～');
+        }
+    } catch(e) {
+        removeTyping();
+        appendChatMsg('ai', '呜，信号不太好，等我一下下～');
+    }
+    document.getElementById('chatSendBtn').disabled = false;
+}
 </script>
 </body>
 </html>
